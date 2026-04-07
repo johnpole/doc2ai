@@ -8,13 +8,20 @@ build/
 .eggs/
 *.egg
 .env
-venv/
 .venv/
+venv/
 env/
 
-# Output files
+# AI Assistant Metadata
+.claude/
+.gemini/
+*.md.bak
+
+# Output & Logs
 output/
 *.log
+backend.log
+frontend.log
 
 # macOS
 .DS_Store
@@ -30,7 +37,7 @@ output/
 # Jupyter
 .ipynb_checkpoints/
 
-# Angular frontend build artifacts (never commit these)
+# Angular / Web
 client/node_modules/
 client/dist/
 client/.angular/

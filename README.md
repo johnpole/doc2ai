@@ -60,7 +60,7 @@ Examples:
 ### 1. Create the environment
 
 ```bash
-cd /Users/johnpole/Development/Utilities/file-reading-utilities
+cd file-reading-utilities
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -141,7 +141,7 @@ Instead of opening the UI, convert the file in the terminal and hand the result 
 ### Option 1. Convert first, then paste or attach
 
 ```bash
-python main.py "/Users/johnpole/Downloads/report.pdf"
+python main.py "~/Downloads/report.pdf"
 ```
 
 Then use:
@@ -153,7 +153,7 @@ output/report.md
 ### Option 2. Send converted text straight into another command
 
 ```bash
-python main.py "/Users/johnpole/Downloads/report.pdf" --stdout
+python main.py "~/Downloads/report.pdf" --stdout
 ```
 
 That prints the converted Markdown directly.
@@ -163,7 +163,7 @@ That prints the converted Markdown directly.
 If your Gemini CLI accepts stdin, use:
 
 ```bash
-python main.py "/Users/johnpole/Downloads/report.pdf" --stdout | gemini
+python main.py "~/Downloads/report.pdf" --stdout | gemini
 ```
 
 If your Gemini CLI supports prompts like `-p` or similar, use the converted output inside the prompt flow you already use.
@@ -171,7 +171,7 @@ If your Gemini CLI supports prompts like `-p` or similar, use the converted outp
 Example pattern:
 
 ```bash
-CONTENT="$(python main.py '/Users/johnpole/Downloads/report.pdf' --stdout)"
+CONTENT="$(python main.py '~/Downloads/report.pdf' --stdout)"
 gemini "Summarize this document and list the top risks:\n\n$CONTENT"
 ```
 
@@ -181,7 +181,7 @@ A practical prompt pattern is:
 
 ```text
 Before analyzing the file, run:
-python /Users/johnpole/Development/Utilities/file-reading-utilities/main.py "<FILE_PATH>" --stdout
+python main.py "<FILE_PATH>" --stdout
 
 Use that converted Markdown as the document input instead of reading the binary file directly.
 ```
@@ -228,31 +228,31 @@ Expected response includes:
 ### Read a PDF into Markdown
 
 ```bash
-python main.py "/Users/johnpole/Downloads/file.pdf"
+python main.py "~/Downloads/file.pdf"
 ```
 
 ### Read a PowerPoint into Markdown
 
 ```bash
-python main.py "/Users/johnpole/Downloads/slides.pptx"
+python main.py "~/Downloads/slides.pptx"
 ```
 
 ### Read an Excel file into Markdown
 
 ```bash
-python main.py "/Users/johnpole/Downloads/model.xlsx"
+python main.py "~/Downloads/model.xlsx"
 ```
 
 ### Get only terminal output for another tool
 
 ```bash
-python main.py "/Users/johnpole/Downloads/model.xlsx" --stdout
+python main.py "~/Downloads/model.xlsx" --stdout
 ```
 
 ### Convert into plain text instead of Markdown
 
 ```bash
-python main.py "/Users/johnpole/Downloads/model.xlsx" --format txt --stdout
+python main.py "~/Downloads/model.xlsx" --format txt --stdout
 ```
 
 ---
@@ -344,10 +344,10 @@ file-reading-utilities/
 
 Important files:
 
-- [main.py](/Users/johnpole/Development/Utilities/file-reading-utilities/main.py)
-- [api.py](/Users/johnpole/Development/Utilities/file-reading-utilities/api.py)
-- [src/processor.py](/Users/johnpole/Development/Utilities/file-reading-utilities/src/processor.py)
-- [src/ocr/pipeline.py](/Users/johnpole/Development/Utilities/file-reading-utilities/src/ocr/pipeline.py)
+- [main.py](main.py)
+- [api.py](api.py)
+- [src/processor.py](src/processor.py)
+- [src/ocr/pipeline.py](src/ocr/pipeline.py)
 
 ---
 
@@ -383,7 +383,7 @@ Change the Whisper model in the audio/video converter from `base` to `tiny` if s
 If you only want one workflow, use this:
 
 ```bash
-python /Users/johnpole/Development/Utilities/file-reading-utilities/main.py "<FILE_PATH>" --stdout
+python main.py "<FILE_PATH>" --stdout
 ```
 
 That gives you a clean local text version of the file, ready to hand to Gemini CLI or any other tool.

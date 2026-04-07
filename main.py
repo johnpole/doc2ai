@@ -18,7 +18,8 @@ from rich.table import Table
 from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
 
 from src.converters import SUPPORTED_EXTENSIONS
-from src.processor import process_file, ConversionError
+from src.processor import build_output_content, process_file, ConversionError
+from src.settings import RuntimeSettings, reset_runtime_settings, set_runtime_settings
 
 console = Console()
 
@@ -69,16 +70,50 @@ def convert_to_string(
     output_format: str,
 ) -> str:
     """Return converted content directly without requiring a persistent output folder."""
-    from tempfile import TemporaryDirectory
+    return build_output_content(file_path, output_format=output_format)
 
-    with TemporaryDirectory(prefix="doc2ai_stdout_") as temp_dir:
-        out_path = process_file(
-            file_path,
-            Path(temp_dir),
-            output_format=output_format,
-            overwrite=True,
-        )
-        return out_path.read_text(encoding="utf-8")
+
+def split_into_chunks(content: str, chunk_size: int | None) -> list[str]:
+    if not chunk_size or len(content) <= chunk_size:
+        return [content]
+
+    blocks = [block.strip() for block in content.split("\n\n---\n\n") if block.strip()]
+    chunks: list[str] = []
+    current = ""
+
+    for block in blocks:
+        candidate = block if not current else current + "\n\n---\n\n" + block
+        if current and len(candidate) > chunk_size:
+            chunks.append(current)
+            current = block
+        else:
+            current = candidate
+
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def write_chunked_outputs(
+    file_path: Path,
+    output_dir: Path,
+    output_format: str,
+    overwrite: bool,
+    chunk_size: int | None,
+) -> list[Path]:
+    content = build_output_content(file_path, output_format=output_format)
+    chunks = split_into_chunks(content, chunk_size)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    outputs: list[Path] = []
+    for index, chunk in enumerate(chunks, 1):
+        suffix = "" if len(chunks) == 1 else f"_part{index:02d}"
+        out_path = output_dir / f"{file_path.stem}{suffix}.{output_format}"
+        if out_path.exists() and not overwrite:
+            out_path = output_dir / f"{file_path.stem}{suffix}_{file_path.suffix.lstrip('.')}.{output_format}"
+        out_path.write_text(chunk, encoding="utf-8")
+        outputs.append(out_path)
+    return outputs
 
 
 def main() -> int:
@@ -127,6 +162,34 @@ def main() -> int:
         action="store_true",
         help="Print converted output to stdout for a single file.",
     )
+    parser.add_argument(
+        "--no-analysis",
+        action="store_true",
+        help="Skip the local summary/keyword analysis block.",
+    )
+    parser.add_argument(
+        "--max-pages",
+        type=int,
+        metavar="N",
+        help="Limit PDF pages or PPT slides converted.",
+    )
+    parser.add_argument(
+        "--max-rows",
+        type=int,
+        metavar="N",
+        help="Limit non-empty spreadsheet rows per sheet.",
+    )
+    parser.add_argument(
+        "--chunk-size",
+        type=int,
+        metavar="CHARS",
+        help="Split large outputs into chunks of roughly this many characters.",
+    )
+    parser.add_argument(
+        "--gemini",
+        action="store_true",
+        help="Use lean defaults for downstream grounded AI workflows.",
+    )
 
     args = parser.parse_args()
 
@@ -139,6 +202,23 @@ def main() -> int:
     if not args.inputs:
         parser.print_help()
         return 1
+
+    settings = RuntimeSettings(
+        include_analysis=not args.no_analysis,
+        max_pages=args.max_pages,
+        max_rows=args.max_rows,
+        chunk_size=args.chunk_size,
+    )
+    if args.gemini:
+        settings = RuntimeSettings(
+            include_analysis=False if not args.no_analysis else False,
+            max_pages=args.max_pages or 40,
+            max_rows=args.max_rows or 200,
+            chunk_size=args.chunk_size or 12000,
+        )
+        if args.format == "md":
+            pass
+    set_runtime_settings(settings)
 
     input_paths = [Path(p) for p in args.inputs]
     output_dir = Path(args.output_dir)
@@ -154,7 +234,12 @@ def main() -> int:
             console.print("[red]--stdout only supports a single input file.[/red]")
             return 1
         try:
-            sys.stdout.write(convert_to_string(files[0], args.format))
+            content = convert_to_string(files[0], args.format)
+            chunks = split_into_chunks(content, settings.chunk_size)
+            for index, chunk in enumerate(chunks, 1):
+                if index > 1:
+                    sys.stdout.write("\n\n===== DOC2AI CHUNK BREAK =====\n\n")
+                sys.stdout.write(chunk)
             if not sys.stdout.isatty():
                 sys.stdout.flush()
             return 0
@@ -179,13 +264,15 @@ def main() -> int:
         for file_path in files:
             progress.update(task, description=f"[cyan]{file_path.name}[/cyan]")
             try:
-                out_path = process_file(
+                out_paths = write_chunked_outputs(
                     file_path,
                     output_dir,
                     output_format=args.format,
                     overwrite=args.overwrite,
+                    chunk_size=settings.chunk_size,
                 )
-                results.append((file_path, out_path, None))
+                for out_path in out_paths:
+                    results.append((file_path, out_path, None))
             except ConversionError as e:
                 results.append((file_path, None, str(e)))
             finally:
@@ -195,6 +282,7 @@ def main() -> int:
     print_summary(results)
 
     failed = sum(1 for _, _, err in results if err is not None)
+    reset_runtime_settings()
     return 1 if failed > 0 else 0
 
 

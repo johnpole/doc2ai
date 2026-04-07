@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from .common import bulletise_lines, clean_text, render_markdown_table
+from ..settings import get_runtime_settings
 
 
 def convert(file_path: Path) -> str:
@@ -13,8 +14,10 @@ def convert(file_path: Path) -> str:
 
     prs = Presentation(file_path)
     slides: list[str] = []
+    settings = get_runtime_settings()
+    slide_items = list(prs.slides[: settings.max_pages]) if settings.max_pages else list(prs.slides)
 
-    for i, slide in enumerate(prs.slides, 1):
+    for i, slide in enumerate(slide_items, 1):
         slide_lines: list[str] = [f"## Slide {i}"]
 
         # Separate title from body
@@ -80,6 +83,17 @@ def convert(file_path: Path) -> str:
             slide_lines.append(bulletise_lines(note_texts))
 
         slides.append("\n\n".join(slide_lines))
+
+    if settings.max_pages and len(prs.slides) > settings.max_pages:
+        slides.append(
+            "\n\n".join(
+                [
+                    "## Conversion Note",
+                    "",
+                    f"> Conversion limited to the first {settings.max_pages} slide(s) out of {len(prs.slides)}.",
+                ]
+            )
+        )
 
     return "\n\n---\n\n".join(slides)
 
