@@ -1,0 +1,37 @@
+# ── Core ────────────────────────────────────────────────────────────────────
+rich>=13.0          # Beautiful terminal output / progress bars
+
+# ── Documents ───────────────────────────────────────────────────────────────
+python-docx>=1.1    # .docx
+odfpy>=1.4          # .odt, .ods
+
+# ── Spreadsheets ────────────────────────────────────────────────────────────
+openpyxl>=3.1       # .xlsx, .xls
+
+# ── Presentations ───────────────────────────────────────────────────────────
+python-pptx>=0.6    # .pptx
+
+# ── PDF ─────────────────────────────────────────────────────────────────────
+pdfplumber>=0.10    # .pdf (primary)
+# PyMuPDF>=1.23     # .pdf (fallback — uncomment if pdfplumber has issues)
+
+# ── Web / HTML ──────────────────────────────────────────────────────────────
+beautifulsoup4>=4.12
+lxml>=5.0
+
+# ── Images (OCR) ────────────────────────────────────────────────────────────
+Pillow>=10.0        # image metadata + preprocessing
+pytesseract>=0.3    # OCR wrapper (needs Tesseract binary — see README)
+
+# ── Audio / Video (Whisper transcription) ───────────────────────────────────
+openai-whisper>=20231117    # local speech-to-text (no API key needed)
+ffmpeg-python>=0.2          # video audio extraction (needs ffmpeg binary — see README)
+
+# ── E-books ─────────────────────────────────────────────────────────────────
+ebooklib>=0.18      # .epub
+
+# ── YAML ────────────────────────────────────────────────────────────────────
+PyYAML>=6.0         # .yaml / .yml
+
+# ── Web UI (optional) ───────────────────────────────────────────────────────
+streamlit>=1.35     # drag-and-drop web interface
