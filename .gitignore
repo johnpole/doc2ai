@@ -14,6 +14,7 @@ env/
 
 # Output files
 output/
+*.log
 
 # macOS
 .DS_Store
@@ -29,8 +30,12 @@ output/
 # Jupyter
 .ipynb_checkpoints/
 
-# Whisper model cache (large files)
-~/.cache/whisper/
+# Angular frontend build artifacts (never commit these)
+client/node_modules/
+client/dist/
+client/.angular/
+
+# Whisper model cache — NOTE: ~/.cache/whisper is outside the repo, no entry needed here.
 
 # Test artifacts
 .pytest_cache/

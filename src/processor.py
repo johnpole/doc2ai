@@ -3,6 +3,7 @@
 import datetime
 from pathlib import Path
 
+from .analysis import build_analysis_section
 from .converters import get_converter
 
 
@@ -60,10 +61,14 @@ def process_file(
         raise ConversionError(f"Conversion failed: {e}") from e
 
     header = build_header(file_path, label)
+    analysis = build_analysis_section(body, label)
     separator = "\n\n---\n\n"
 
-    out_path.write_text(
-        header + separator + body,
-        encoding="utf-8",
-    )
+    content_parts = [header]
+    if analysis:
+        content_parts.extend([analysis, body])
+    else:
+        content_parts.append(body)
+
+    out_path.write_text(separator.join(content_parts), encoding="utf-8")
     return out_path

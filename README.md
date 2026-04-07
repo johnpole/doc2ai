@@ -1,232 +1,389 @@
-# doc2ai — Convert Any File to AI-Readable Markdown
+# doc2ai
 
-Convert Word docs, Excel sheets, PowerPoints, PDFs, images, audio, video, HTML, and more into clean Markdown (or plain text) that any AI tool can analyze instantly.
+`doc2ai` turns local files into clean Markdown or plain text so another tool can read them faster and more reliably.
+
+It is designed for two simple workflows:
+
+1. Upload a file in the local web UI and download the converted `.md` file.
+2. Call the Python utility directly from your terminal or another CLI, including Gemini CLI.
+
+Everything runs locally on your machine.
 
 ---
 
-## Why This Exists
+## What It Does
 
-Pasting a scanned PDF or video recording into an AI chat is impossible. `doc2ai` pre-processes your files into clean Markdown so you can copy-paste (or attach) the result to any AI tool — ChatGPT, Claude, Gemini, Perplexity, or your own scripts.
+`doc2ai` converts common file types into AI-ready text:
+
+| Type | Formats |
+|---|---|
+| Documents | `.docx`, `.odt` |
+| Spreadsheets | `.xlsx`, `.xls`, `.ods`, `.csv` |
+| Presentations | `.pptx` |
+| PDFs | `.pdf` |
+| Web pages | `.html`, `.htm` |
+| Images | `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tiff`, `.tif`, `.webp` |
+| Audio | `.mp3`, `.wav`, `.m4a`, `.flac`, `.ogg` |
+| Video | `.mp4`, `.mov`, `.avi`, `.mkv`, `.webm` |
+| Text / data | `.txt`, `.md`, `.json`, `.xml`, `.yaml`, `.yml` |
+| E-books | `.epub` |
+
+The output includes:
+
+- a metadata header
+- extracted content
+- a lightweight local analysis section with keywords and summary
+
+For images, the OCR path is local and uses:
+
+- screen / slide region detection
+- OpenCV preprocessing
+- multi-pass Tesseract OCR
 
 ---
 
-## Supported Formats
+## Why Use It
 
-| Category | Formats | How it works |
-|---|---|---|
-| Word Documents | `.docx`, `.odt` | Extracts text + tables, preserves heading hierarchy |
-| Spreadsheets | `.xlsx`, `.xls`, `.ods`, `.csv` | Renders each sheet as Markdown table |
-| Presentations | `.pptx` | Slide-by-slide extraction with titles |
-| PDF | `.pdf` | Page-by-page text + table extraction |
-| Web pages | `.html`, `.htm` | Strips scripts/styles, extracts readable content |
-| Images | `.jpg`, `.png`, `.gif`, `.bmp`, `.tiff`, `.webp` | OCR via Tesseract + image metadata |
-| Audio | `.mp3`, `.wav`, `.m4a`, `.flac`, `.ogg` | Timestamped transcription via Whisper (local) |
-| Video | `.mp4`, `.mov`, `.avi`, `.mkv`, `.webm` | Extracts audio → Whisper transcription |
-| Text / Data | `.txt`, `.md`, `.json`, `.xml`, `.yaml` | Formatted output with syntax hints |
-| E-books | `.epub` | Chapter-by-chapter extraction |
+This is useful when your main AI tool is slower or more expensive at reading raw files directly.
+
+Examples:
+
+- preprocess a PDF into Markdown before pasting it into Gemini CLI
+- extract text from a slide photo before asking an LLM to summarize it
+- turn an Excel file into readable tables before asking for analysis
+- convert a folder of documents into `.md` files for later automation
+
+---
+
+## Install
+
+### 1. Create the environment
+
+```bash
+cd /Users/johnpole/Development/Utilities/file-reading-utilities
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Install system tools
+
+For image OCR:
+
+```bash
+brew install tesseract
+```
+
+For audio and video:
+
+```bash
+brew install ffmpeg
+```
+
+Optional for scanned PDFs:
+
+```bash
+pip install ocrmypdf
+```
 
 ---
 
 ## Quick Start
 
-### 1. Clone and set up
+### Convert one file
 
 ```bash
-git clone <your-repo-url>
-cd file-reading-utilities
-
-python -m venv venv
-source venv/bin/activate      # Windows: venv\Scripts\activate
-
-pip install -r requirements.txt
+python main.py /path/to/file.pdf
 ```
 
-### 2. Install system dependencies
+This writes the result to:
 
-**Tesseract** (required for image OCR):
 ```bash
-# macOS
-brew install tesseract
-
-# Ubuntu/Debian
-sudo apt install tesseract-ocr
-
-# Windows — download installer from:
-# https://github.com/UB-Mannheim/tesseract/wiki
+./output/file.md
 ```
 
-**ffmpeg** (required for audio/video transcription):
+### Convert to plain text
+
 ```bash
-# macOS
-brew install ffmpeg
-
-# Ubuntu/Debian
-sudo apt install ffmpeg
-
-# Windows — download from https://ffmpeg.org/download.html
-# and add to PATH
+python main.py /path/to/file.pdf --format txt
 ```
 
-> **Note:** If you don't need audio/video or OCR, you can skip these and still convert documents, PDFs, spreadsheets, HTML, and more.
+### Convert a whole folder
+
+```bash
+python main.py ./documents --recursive
+```
+
+### Print directly to stdout
+
+This is the easiest mode for CLI workflows:
+
+```bash
+python main.py /path/to/file.pdf --stdout
+```
+
+### List supported formats
+
+```bash
+python main.py --list-formats dummy
+```
+
+If you want a cleaner command, use a real file path or alias the script.
 
 ---
 
-## Usage
+## Use It Directly With Gemini CLI
 
-### Command Line
+This is the part most people want.
 
-**Convert a single file:**
+Instead of opening the UI, convert the file in the terminal and hand the result to Gemini CLI.
+
+### Option 1. Convert first, then paste or attach
+
 ```bash
-python main.py report.pdf
+python main.py "/Users/johnpole/Downloads/report.pdf"
 ```
 
-**Convert a folder of files:**
+Then use:
+
 ```bash
-python main.py ./documents/
+output/report.md
 ```
 
-**Convert multiple files at once:**
+### Option 2. Send converted text straight into another command
+
 ```bash
-python main.py notes.docx data.xlsx slides.pptx
+python main.py "/Users/johnpole/Downloads/report.pdf" --stdout
 ```
 
-**Save to a specific output folder:**
+That prints the converted Markdown directly.
+
+### Option 3. Pipe into Gemini CLI
+
+If your Gemini CLI accepts stdin, use:
+
 ```bash
-python main.py ./docs/ --output-dir ./ai-ready/
+python main.py "/Users/johnpole/Downloads/report.pdf" --stdout | gemini
 ```
 
-**Output plain text instead of Markdown:**
+If your Gemini CLI supports prompts like `-p` or similar, use the converted output inside the prompt flow you already use.
+
+Example pattern:
+
 ```bash
-python main.py report.pdf --format txt
+CONTENT="$(python main.py '/Users/johnpole/Downloads/report.pdf' --stdout)"
+gemini "Summarize this document and list the top risks:\n\n$CONTENT"
 ```
 
-**Recursively process subdirectories:**
-```bash
-python main.py ./project/ --recursive
+### Option 4. Ask Gemini CLI to call this utility first
+
+A practical prompt pattern is:
+
+```text
+Before analyzing the file, run:
+python /Users/johnpole/Development/Utilities/file-reading-utilities/main.py "<FILE_PATH>" --stdout
+
+Use that converted Markdown as the document input instead of reading the binary file directly.
 ```
 
-**Overwrite existing output files:**
-```bash
-python main.py report.pdf --overwrite
-```
-
-**List all supported formats:**
-```bash
-python main.py --list-formats
-```
-
-Output files are saved to `./output/` by default, named `<original-filename>.md`.
+That keeps Gemini focused on the extracted text instead of the raw file.
 
 ---
 
-### Web UI (Streamlit)
+## Local Web UI
 
-For a drag-and-drop interface — great for sharing with teammates who don't use the terminal:
+If you prefer drag-and-drop:
 
 ```bash
-streamlit run app.py
+./start.sh
 ```
 
-Then open `http://localhost:8501` in your browser. Upload files, preview the result, and download the converted Markdown.
+Then open:
+
+```text
+http://localhost:4200
+```
+
+The UI uploads files to the local FastAPI backend on `http://localhost:8000`.
+
+To verify you are using the latest backend:
+
+```bash
+curl http://localhost:8000/health
+```
+
+Expected response includes:
+
+```json
+{
+  "status": "ok",
+  "version": "2026-04-07-ocr-ui-sync"
+}
+```
 
 ---
 
-## Output Format
+## Recommended CLI Patterns
 
-Every converted file starts with a metadata header:
+### Read a PDF into Markdown
 
-```markdown
-# quarterly-report.pdf
+```bash
+python main.py "/Users/johnpole/Downloads/file.pdf"
+```
+
+### Read a PowerPoint into Markdown
+
+```bash
+python main.py "/Users/johnpole/Downloads/slides.pptx"
+```
+
+### Read an Excel file into Markdown
+
+```bash
+python main.py "/Users/johnpole/Downloads/model.xlsx"
+```
+
+### Get only terminal output for another tool
+
+```bash
+python main.py "/Users/johnpole/Downloads/model.xlsx" --stdout
+```
+
+### Convert into plain text instead of Markdown
+
+```bash
+python main.py "/Users/johnpole/Downloads/model.xlsx" --format txt --stdout
+```
+
+---
+
+## Output Shape
+
+A typical output file looks like this:
+
+```md
+# file.pdf
 
 | Field | Value |
 |---|---|
-| **Source file** | `quarterly-report.pdf` |
+| **Source file** | `file.pdf` |
 | **Format** | PDF |
-| **Size** | 842.3 KB |
-| **Modified** | 2026-03-15 10:22:01 |
-| **Converted** | 2026-04-07 09:14:55 |
+| **Size** | 1024.0 KB |
+| **Modified** | 2026-04-07 13:00:00 |
+| **Converted** | 2026-04-07 13:05:00 |
+
+---
+
+## AI-Ready Analysis
+- **Detected format:** PDF
+- **Estimated words:** 3120
+- **Key topics:** `revenue`, `forecast`, `operations`
+
+### Summary
+- Revenue increased year over year.
+- Operating costs remained elevated in Q2.
 
 ---
 
 ## Page 1
 
-[extracted content...]
+...
+```
 
 ---
 
-## Page 2
+## Format Notes
 
-[extracted content...]
-```
+### PDF
 
-Tables in source documents become Markdown tables. Slides are separated by `---`. Audio/video includes timestamps like `**[01:23 → 01:45]** spoken text here`.
+- page-by-page text extraction
+- table extraction when possible
+- cleaner empty-page handling
 
----
+### PowerPoint
 
-## Using the Output with AI Tools
+- slide-by-slide extraction
+- title detection
+- main points formatted as bullets
+- table extraction
+- speaker notes when available
 
-**Claude / ChatGPT / Gemini:**
-- Paste the `.md` file content directly into the chat
-- Or attach the file if the tool supports file uploads
+### Excel / CSV
 
-**For large documents**, split by pages/sections. The Markdown structure (`##`, `---`) makes it easy to extract just the sections you need.
+- sheet-by-sheet output
+- row and column counts
+- Markdown tables with safer cell formatting
 
-**Batch analysis tip:** Convert an entire folder then feed the files to your AI workflow one by one, or concatenate related files:
-```bash
-cat output/chapter1.md output/chapter2.md > full-book.md
-```
+### Images
+
+- best effort OCR from local preprocessing
+- improved handling for slide photos and projected screens
 
 ---
 
 ## Project Structure
 
-```
+```text
 file-reading-utilities/
-├── main.py                  # CLI entry point
-├── app.py                   # Streamlit web UI
-├── requirements.txt
+├── api.py
+├── app.py
+├── main.py
 ├── README.md
+├── requirements.txt
+├── start.sh
+├── launch.sh
+├── client/
+│   ├── public/
+│   └── src/
 └── src/
-    ├── processor.py         # Core conversion logic + metadata header
+    ├── analysis.py
+    ├── processor.py
+    ├── ocr/
     └── converters/
-        ├── registry.py      # Extension → converter mapping
-        ├── document.py      # .docx, .odt
-        ├── spreadsheet.py   # .xlsx, .xls, .ods, .csv
-        ├── presentation.py  # .pptx
-        ├── pdf.py           # .pdf
-        ├── web.py           # .html, .htm
-        ├── image.py         # OCR + metadata
-        ├── audio.py         # Whisper transcription
-        ├── video.py         # ffmpeg + Whisper
-        ├── text.py          # .txt, .md, .json, .xml, .yaml
-        └── epub.py          # .epub
 ```
 
----
+Important files:
 
-## Adding a New Format
-
-1. Create `src/converters/myformat.py` with a `convert(file_path: Path) -> str` function
-2. Register it in `src/converters/registry.py`:
-   ```python
-   ".xyz": (myformat.convert, "My Format"),
-   ```
-3. Add any new dependency to `requirements.txt`
+- [main.py](/Users/johnpole/Development/Utilities/file-reading-utilities/main.py)
+- [api.py](/Users/johnpole/Development/Utilities/file-reading-utilities/api.py)
+- [src/processor.py](/Users/johnpole/Development/Utilities/file-reading-utilities/src/processor.py)
+- [src/ocr/pipeline.py](/Users/johnpole/Development/Utilities/file-reading-utilities/src/ocr/pipeline.py)
 
 ---
 
 ## Troubleshooting
 
-| Problem | Fix |
-|---|---|
-| `pytesseract` error | Install Tesseract binary (`brew install tesseract`) |
-| `ffmpeg` not found | Install ffmpeg binary and ensure it's on your PATH |
-| Whisper is slow | Use a smaller model by editing `audio.py`/`video.py`: change `"base"` to `"tiny"` |
-| PDF extracts no text | The PDF may be scanned — convert to image first, then use OCR |
-| `ModuleNotFoundError` | Run `pip install -r requirements.txt` in your virtual environment |
+### `curl http://localhost:8000/health` returns `Not Found`
+
+You are still talking to an old backend process. Restart:
+
+```bash
+pkill -f "python3 api.py" || true
+pkill -f "uvicorn" || true
+pkill -f "ng serve" || true
+./start.sh
+```
+
+### OCR is messy on a slide photo
+
+That usually means the image is angled, blurry, or includes a lot of branding / room context around the actual text. A tighter crop will help a lot.
+
+### A scanned PDF extracts very little text
+
+Use OCR on the PDF first, then convert it.
+
+### Whisper is slow
+
+Change the Whisper model in the audio/video converter from `base` to `tiny` if speed matters more than accuracy.
 
 ---
 
-## License
+## Keep It Simple
 
-MIT — free to use, modify, and share.
+If you only want one workflow, use this:
+
+```bash
+python /Users/johnpole/Development/Utilities/file-reading-utilities/main.py "<FILE_PATH>" --stdout
+```
+
+That gives you a clean local text version of the file, ready to hand to Gemini CLI or any other tool.

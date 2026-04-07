@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from .common import render_markdown_table
+
 
 def convert(file_path: Path) -> str:
     suffix = file_path.suffix.lower()
@@ -29,33 +31,25 @@ def _convert_excel(file_path: Path) -> str:
         if not rows:
             continue
 
-        section_lines: list[str] = [f"## Sheet: {sheet_name}\n"]
-
         # Filter out completely empty rows
         non_empty = [r for r in rows if any(c is not None for c in r)]
         if not non_empty:
             continue
 
-        header = [str(c) if c is not None else "" for c in non_empty[0]]
-        section_lines.append("| " + " | ".join(header) + " |")
-        section_lines.append("| " + " | ".join(["---"] * len(header)) + " |")
-
-        for row in non_empty[1:]:
-            cells = [str(c) if c is not None else "" for c in row]
-            # Pad to header length
-            while len(cells) < len(header):
-                cells.append("")
-            section_lines.append("| " + " | ".join(cells) + " |")
+        section_lines: list[str] = [f"## Sheet: {sheet_name}"]
+        section_lines.append(f"- **Rows:** {len(non_empty)}")
+        section_lines.append(f"- **Columns:** {max(len(row) for row in non_empty)}")
+        section_lines.append("")
+        section_lines.append(render_markdown_table([list(row) for row in non_empty]))
 
         sections.append("\n".join(section_lines))
 
-    return "\n\n".join(sections)
+    return "\n\n---\n\n".join(section for section in sections if section.strip())
 
 
 def _convert_csv(file_path: Path) -> str:
     import csv
 
-    lines: list[str] = []
     with open(file_path, newline="", encoding="utf-8-sig") as f:
         reader = csv.reader(f)
         rows = list(reader)
@@ -63,10 +57,16 @@ def _convert_csv(file_path: Path) -> str:
     if not rows:
         return ""
 
-    lines.append("| " + " | ".join(rows[0]) + " |")
-    lines.append("| " + " | ".join(["---"] * len(rows[0])) + " |")
+    non_empty = [row for row in rows if any(cell.strip() for cell in row)]
+    if not non_empty:
+        return ""
 
-    for row in rows[1:]:
-        lines.append("| " + " | ".join(row) + " |")
-
-    return "\n".join(lines)
+    return "\n".join(
+        [
+            "## Sheet: CSV Data",
+            f"- **Rows:** {len(non_empty)}",
+            f"- **Columns:** {max(len(row) for row in non_empty)}",
+            "",
+            render_markdown_table(non_empty),
+        ]
+    )

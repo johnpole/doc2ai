@@ -21,6 +21,7 @@ lxml>=5.0
 
 # ── Images (OCR) ────────────────────────────────────────────────────────────
 Pillow>=10.0        # image metadata + preprocessing
+opencv-python>=4.10 # deskew / threshold / denoise preprocessing before OCR
 pytesseract>=0.3    # OCR wrapper (needs Tesseract binary — see README)
 
 # ── Audio / Video (Whisper transcription) ───────────────────────────────────
@@ -35,3 +36,6 @@ PyYAML>=6.0         # .yaml / .yml
 
 # ── Web UI (optional) ───────────────────────────────────────────────────────
 streamlit>=1.35     # drag-and-drop web interface
+fastapi>=0.111,<1.0       # REST API for the Angular UI
+python-multipart>=0.0.9   # required by FastAPI for file uploads
+uvicorn>=0.30,<1.0        # ASGI server

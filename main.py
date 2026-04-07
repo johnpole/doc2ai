@@ -64,6 +64,23 @@ def print_summary(results: list[tuple[Path, Path | None, str | None]]) -> None:
     )
 
 
+def convert_to_string(
+    file_path: Path,
+    output_format: str,
+) -> str:
+    """Return converted content directly without requiring a persistent output folder."""
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory(prefix="doc2ai_stdout_") as temp_dir:
+        out_path = process_file(
+            file_path,
+            Path(temp_dir),
+            output_format=output_format,
+            overwrite=True,
+        )
+        return out_path.read_text(encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="doc2ai",
@@ -73,7 +90,7 @@ def main() -> int:
     )
     parser.add_argument(
         "inputs",
-        nargs="+",
+        nargs="*",
         metavar="FILE_OR_DIR",
         help="File(s) or folder(s) to convert.",
     )
@@ -105,6 +122,11 @@ def main() -> int:
         action="store_true",
         help="List all supported file formats and exit.",
     )
+    parser.add_argument(
+        "--stdout",
+        action="store_true",
+        help="Print converted output to stdout for a single file.",
+    )
 
     args = parser.parse_args()
 
@@ -114,6 +136,10 @@ def main() -> int:
             console.print(f"  {ext}")
         return 0
 
+    if not args.inputs:
+        parser.print_help()
+        return 1
+
     input_paths = [Path(p) for p in args.inputs]
     output_dir = Path(args.output_dir)
 
@@ -122,6 +148,19 @@ def main() -> int:
     if not files:
         console.print("[yellow]No supported files found.[/yellow]")
         return 1
+
+    if args.stdout:
+        if len(files) != 1:
+            console.print("[red]--stdout only supports a single input file.[/red]")
+            return 1
+        try:
+            sys.stdout.write(convert_to_string(files[0], args.format))
+            if not sys.stdout.isatty():
+                sys.stdout.flush()
+            return 0
+        except ConversionError as e:
+            console.print(f"[red]{e}[/red]")
+            return 1
 
     console.print(f"\n[bold]doc2ai[/bold] — converting {len(files)} file(s) → [cyan]{output_dir}/[/cyan]\n")
 

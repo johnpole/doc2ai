@@ -1,0 +1,76 @@
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4.5rem 2rem;
+  border-radius: var(--radius);
+  background: var(--card-bg);
+  border: 1px dashed rgba(20, 20, 19, 0.15);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  margin-bottom: 2rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.drop-zone:hover {
+  transform: translateY(-4px);
+  border-style: solid;
+  border-color: var(--accent-color);
+  background: #F4F3EE;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+}
+
+.drop-zone.dragging {
+  border-style: solid;
+  border-color: var(--accent-color);
+  background: rgba(217, 119, 87, 0.05);
+  transform: scale(1.02);
+}
+
+.drop-zone-icon-container {
+  margin-bottom: 1.5rem;
+  opacity: 0.8;
+}
+
+.drop-zone-icon {
+  width: 64px;
+  height: 64px;
+  color: var(--accent-color);
+}
+
+.drop-zone-icon.error {
+  color: var(--error-color);
+}
+
+.text-xl {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.error-message {
+  color: var(--error-color);
+  font-weight: 700;
+  margin-top: 1.5rem;
+  font-size: 0.95rem;
+}
+
+/* Spinner Animation */
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
